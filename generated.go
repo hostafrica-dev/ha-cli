@@ -115,6 +115,51 @@ func RegisterGeneratedCommands(root *cobra.Command, client *Client) {
 	root.AddCommand(registerUpdateDomainSettingsCmd(client))
 	root.AddCommand(registerUpdateDomainLockStatusCmd(client))
 	root.AddCommand(registerUpdateDomainNameserversCmd(client))
+	root.AddCommand(registerCreateHmailAccountCmd(client))
+	root.AddCommand(registerCreateHmailAliasCmd(client))
+	root.AddCommand(registerCreateHmailForwarderCmd(client))
+	root.AddCommand(registerDeleteHmailAliasCmd(client))
+	root.AddCommand(registerDeleteHmailForwarderCmd(client))
+	root.AddCommand(registerGetHmailConnectionInfoCmd(client))
+	root.AddCommand(registerGetHmailQuotaCmd(client))
+	root.AddCommand(registerGetHmailServiceInfoCmd(client))
+	root.AddCommand(registerListHmailAccountsCmd(client))
+	root.AddCommand(registerListHmailAliasesCmd(client))
+	root.AddCommand(registerListHmailForwardersCmd(client))
+	root.AddCommand(registerListHmailServicesCmd(client))
+	root.AddCommand(registerUpdateHmailAccountCmd(client))
+	root.AddCommand(registerHostingDatabasesCreateCmd(client))
+	root.AddCommand(registerHostingDatabasesCreateWithUserCmd(client))
+	root.AddCommand(registerHostingDbUserCreateCmd(client))
+	root.AddCommand(registerHostingFilemanagerMkdirCmd(client))
+	root.AddCommand(registerHostingPopCreateCmd(client))
+	root.AddCommand(registerHostingSiteBackupCreateCmd(client))
+	root.AddCommand(registerHostingSubdomainCreateCmd(client))
+	root.AddCommand(registerHostingFilemanagerDownloadCmd(client))
+	root.AddCommand(registerHostingDatabasesGetCmd(client))
+	root.AddCommand(registerHostingDbUserGetCmd(client))
+	root.AddCommand(registerHostingPopQuotaCmd(client))
+	root.AddCommand(registerHostingFilemanagerStatCmd(client))
+	root.AddCommand(registerHostingSessionCmd(client))
+	root.AddCommand(registerHostingSessionStateCmd(client))
+	root.AddCommand(registerHostingSessionUserConfigCmd(client))
+	root.AddCommand(registerHostingSessionUserUsageCmd(client))
+	root.AddCommand(registerHostingWordpressLocationsLocationIdWordpressCmd(client))
+	root.AddCommand(registerHostingWordpressLocationsLocationIdConfigCmd(client))
+	root.AddCommand(registerHostingWordpressLocationsLocationIdOptionsCmd(client))
+	root.AddCommand(registerHostingCronListCmd(client))
+	root.AddCommand(registerHostingDatabasesListCmd(client))
+	root.AddCommand(registerHostingDbUserListDatabasesCmd(client))
+	root.AddCommand(registerHostingDbUserListCmd(client))
+	root.AddCommand(registerHostingDbUserListForDatabaseCmd(client))
+	root.AddCommand(registerHostingPopListCmd(client))
+	root.AddCommand(registerHostingFilemanagerListCmd(client))
+	root.AddCommand(registerHostingSiteBackupListCmd(client))
+	root.AddCommand(registerHostingSubdomainListCmd(client))
+	root.AddCommand(registerHostingWordpressLocationsCmd(client))
+	root.AddCommand(registerHostingWordpressLocationsLocationIdUsersCmd(client))
+	root.AddCommand(registerHostingPopModifyCmd(client))
+	root.AddCommand(registerHostingFilemanagerUploadCmd(client))
 	root.AddCommand(registerCancelVpsCmd(client))
 	root.AddCommand(registerCreateBackupCmd(client))
 	root.AddCommand(registerCreateBackupScheduleCmd(client))
@@ -401,7 +446,7 @@ func registerDeleteDnsZoneCmd(client *Client) *cobra.Command {
 	var flagzone_id string
 	cmd := &cobra.Command{
 		Use:   "delete-dns-zone",
-		Short: "Deletes a live DNS Manager zone (all records). zone_id from list-dns-zones is required. Optional domain_id/service_id are forwarded when present. DirectAdmin rows with null zone_id are not supported by upstream deletezone.",
+		Short: "Deletes a live DNS Manager zone (all records). zone_id from list-dns-zones is required. Optional domain_id/service_id are forwarded when present.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			body := map[string]interface{}{}
 			if cmd.Flags().Changed("domain_id") {
@@ -604,7 +649,7 @@ func registerAddDomainRedirectCmd(client *Client) *cobra.Command {
 	var flagurl string
 	cmd := &cobra.Command{
 		Use:   "add-domain-redirect",
-		Short: "Creates or updates HTTP redirect configuration for an owned domain. Upstream may create a DNS zone and point @/www A records at the redirector. If conflicting A records exist, retry with override=true after confirming via get-redirect-details.",
+		Short: "Creates or updates HTTP redirect configuration for an owned domain. Upstream may create a DNS zone and point @/www A records at the redirector. If conflicting A records exist, retry with override=true after confirming via get-redirect-details. Redirect mode and preserve_path are derived from url: https://www.<domain>/ is bare-to-www (apex_to_www, preserve path); https://<domain>/ is www-to-bare (fixed, preserve path); any other http(s) URL is a fixed redirect that drops the path.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			body := map[string]interface{}{}
 			if cmd.Flags().Changed("address") {
@@ -625,7 +670,7 @@ func registerAddDomainRedirectCmd(client *Client) *cobra.Command {
 	cmd.Flags().BoolVar(&flagoverride, "override", false, "When true, force-replace conflicting @/www A records that do not point at the redirector")
 	cmd.Flags().StringVar(&flagtype, "type", "", "Redirect type: 301, 302, permanent, or temporary")
 	_ = cmd.MarkFlagRequired("type")
-	cmd.Flags().StringVar(&flagurl, "url", "", "Redirect target URL (absolute http(s) URL)")
+	cmd.Flags().StringVar(&flagurl, "url", "", "Redirect target URL (absolute http(s) URL). Special same-site forms: https://www.<domain>/ (bare→www) and https://<domain>/ (www→bare).")
 	_ = cmd.MarkFlagRequired("url")
 	return cmd
 }
@@ -775,7 +820,7 @@ func registerGetDomainRedirectDetailsCmd(client *Client) *cobra.Command {
 	var flagdomain_id string
 	cmd := &cobra.Command{
 		Use:   "get-domain-redirect-details",
-		Short: "Retrieves redirect configuration and DNS readiness flags for an owned domain.",
+		Short: "Retrieves redirect configuration and DNS readiness flags for an owned domain. Response includes optional mode/preserve_path on the redirect and DNS flags (uses_our_nameservers, zone_exists, https_ready, preflight_code, preflight_name) when upstream provides them.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			body := map[string]interface{}{}
 			body["domain_id"] = flagdomain_id
@@ -1086,6 +1131,1171 @@ func registerUpdateDomainNameserversCmd(client *Client) *cobra.Command {
 	cmd.Flags().StringVar(&flagns3, "ns3", "", "Optional tertiary nameserver hostname")
 	cmd.Flags().StringVar(&flagns4, "ns4", "", "Optional quaternary nameserver hostname")
 	cmd.Flags().StringVar(&flagns5, "ns5", "", "Optional fifth nameserver hostname")
+	return cmd
+}
+
+// registerCreateHmailAccountCmd returns the cobra command for CreateHmailAccount
+// POST /hmail/create-hmail-account
+func registerCreateHmailAccountCmd(client *Client) *cobra.Command {
+	var flagdisplay_name string
+	var flagfirst_name string
+	var flaglanguage string
+	var flaglast_name string
+	var flagmail string
+	var flagname string
+	var flagpassword string
+	var flagservice_id string
+	var flagtimezone string
+	cmd := &cobra.Command{
+		Use:   "create-hmail-account",
+		Short: "Creates a mailbox on an HMailPlus service. Upstream manage action: create_email_account. Pass local part or full address in mail; password is never logged. first_name and last_name are required: the mailbox provider rejects creation when either is missing.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			if cmd.Flags().Changed("display_name") {
+				body["display_name"] = flagdisplay_name
+			}
+			body["first_name"] = flagfirst_name
+			if cmd.Flags().Changed("language") {
+				body["language"] = flaglanguage
+			}
+			body["last_name"] = flaglast_name
+			body["mail"] = flagmail
+			if cmd.Flags().Changed("name") {
+				body["name"] = flagname
+			}
+			body["password"] = flagpassword
+			body["service_id"] = flagservice_id
+			if cmd.Flags().Changed("timezone") {
+				body["timezone"] = flagtimezone
+			}
+			return client.Do("POST", "/hmail/create-hmail-account", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagdisplay_name, "display_name", "", "Display name; derived from first/last when omitted")
+	cmd.Flags().StringVar(&flagfirst_name, "first_name", "", "Given / first name. Required by the mailbox provider.")
+	_ = cmd.MarkFlagRequired("first_name")
+	cmd.Flags().StringVar(&flaglanguage, "language", "", "Mailbox language (e.g. en_US)")
+	cmd.Flags().StringVar(&flaglast_name, "last_name", "", "Surname / last name. Required by the mailbox provider.")
+	_ = cmd.MarkFlagRequired("last_name")
+	cmd.Flags().StringVar(&flagmail, "mail", "", "Mailbox address (full email preferred; local part is expanded using the service domain)")
+	_ = cmd.MarkFlagRequired("mail")
+	cmd.Flags().StringVar(&flagname, "name", "", "Login name; defaults to mail when omitted. Must be the full email when set.")
+	cmd.Flags().StringVar(&flagpassword, "password", "", "Mailbox password")
+	_ = cmd.MarkFlagRequired("password")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	cmd.Flags().StringVar(&flagtimezone, "timezone", "", "Mailbox timezone (e.g. UTC or Africa/Johannesburg)")
+	return cmd
+}
+
+// registerCreateHmailAliasCmd returns the cobra command for CreateHmailAlias
+// POST /hmail/create-hmail-alias
+func registerCreateHmailAliasCmd(client *Client) *cobra.Command {
+	var flagalias string
+	var flagmailbox_user_id string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "create-hmail-alias",
+		Short: "Creates an alias for a mailbox. Upstream manage action: create_email_alias.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["alias"] = flagalias
+			body["mailbox_user_id"] = flagmailbox_user_id
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hmail/create-hmail-alias", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagalias, "alias", "", "Full alias email address")
+	_ = cmd.MarkFlagRequired("alias")
+	cmd.Flags().StringVar(&flagmailbox_user_id, "mailbox_user_id", "", "Mailbox login / user id that owns the alias")
+	_ = cmd.MarkFlagRequired("mailbox_user_id")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerCreateHmailForwarderCmd returns the cobra command for CreateHmailForwarder
+// POST /hmail/create-hmail-forwarder
+func registerCreateHmailForwarderCmd(client *Client) *cobra.Command {
+	var flagaddress string
+	var flagforward_to string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "create-hmail-forwarder",
+		Short: "Creates an email forwarder. Upstream manage action: create_email_forwarder.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["address"] = flagaddress
+			var parsedforward_to json.RawMessage
+			if err := json.Unmarshal([]byte(flagforward_to), &parsedforward_to); err != nil {
+				return fmt.Errorf("invalid JSON for --forward_to: %w", err)
+			}
+			body["forward_to"] = parsedforward_to
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hmail/create-hmail-forwarder", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagaddress, "address", "", "Forwarder source address")
+	_ = cmd.MarkFlagRequired("address")
+	cmd.Flags().StringVar(&flagforward_to, "forward_to", "", "Destination address(es) to forward to")
+	_ = cmd.MarkFlagRequired("forward_to")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerDeleteHmailAliasCmd returns the cobra command for DeleteHmailAlias
+// POST /hmail/delete-hmail-alias
+func registerDeleteHmailAliasCmd(client *Client) *cobra.Command {
+	var flagalias string
+	var flagmailbox_user_id string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "delete-hmail-alias",
+		Short: "Deletes an alias from a mailbox. Upstream manage action: delete_email_alias.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["alias"] = flagalias
+			body["mailbox_user_id"] = flagmailbox_user_id
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hmail/delete-hmail-alias", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagalias, "alias", "", "Full alias email address to remove")
+	_ = cmd.MarkFlagRequired("alias")
+	cmd.Flags().StringVar(&flagmailbox_user_id, "mailbox_user_id", "", "Mailbox login / user id that owns the alias")
+	_ = cmd.MarkFlagRequired("mailbox_user_id")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerDeleteHmailForwarderCmd returns the cobra command for DeleteHmailForwarder
+// POST /hmail/delete-hmail-forwarder
+func registerDeleteHmailForwarderCmd(client *Client) *cobra.Command {
+	var flagaddress string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "delete-hmail-forwarder",
+		Short: "Deletes an email forwarder by source address. Upstream manage action: delete_email_forwarder.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["address"] = flagaddress
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hmail/delete-hmail-forwarder", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagaddress, "address", "", "Forwarder source address to remove")
+	_ = cmd.MarkFlagRequired("address")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerGetHmailConnectionInfoCmd returns the cobra command for GetHmailConnectionInfo
+// POST /hmail/get-hmail-connection-info
+func registerGetHmailConnectionInfoCmd(client *Client) *cobra.Command {
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "get-hmail-connection-info",
+		Short: "Returns HMailPlus IMAP/POP3/SMTP and webmail connection settings (static HostAfrica HMailPlus hosts). Optionally scopes to a service_id for agents that already resolved the service.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			if cmd.Flags().Changed("service_id") {
+				body["service_id"] = flagservice_id
+			}
+			return client.Do("POST", "/hmail/get-hmail-connection-info", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Optional HMailPlus service id for context; settings are the same for all HMailPlus mailboxes")
+	return cmd
+}
+
+// registerGetHmailQuotaCmd returns the cobra command for GetHmailQuota
+// POST /hmail/get-hmail-quota
+func registerGetHmailQuotaCmd(client *Client) *cobra.Command {
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "get-hmail-quota",
+		Short: "Returns mailbox, alias, and forwarder quota usage for an HMailPlus service. Upstream manage action: get_quota_info.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hmail/get-hmail-quota", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerGetHmailServiceInfoCmd returns the cobra command for GetHmailServiceInfo
+// POST /hmail/get-hmail-service-info
+func registerGetHmailServiceInfoCmd(client *Client) *cobra.Command {
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "get-hmail-service-info",
+		Short: "Returns basic HMailPlus service info (domain, context, hostname). Upstream manage action: get_service_info.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hmail/get-hmail-service-info", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerListHmailAccountsCmd returns the cobra command for ListHmailAccounts
+// POST /hmail/list-hmail-accounts
+func registerListHmailAccountsCmd(client *Client) *cobra.Command {
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "list-hmail-accounts",
+		Short: "Lists mailboxes on an HMailPlus service. Upstream manage action: get_email_accounts.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hmail/list-hmail-accounts", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerListHmailAliasesCmd returns the cobra command for ListHmailAliases
+// POST /hmail/list-hmail-aliases
+func registerListHmailAliasesCmd(client *Client) *cobra.Command {
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "list-hmail-aliases",
+		Short: "Lists email aliases on an HMailPlus service. Upstream manage action: get_email_aliases.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hmail/list-hmail-aliases", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerListHmailForwardersCmd returns the cobra command for ListHmailForwarders
+// POST /hmail/list-hmail-forwarders
+func registerListHmailForwardersCmd(client *Client) *cobra.Command {
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "list-hmail-forwarders",
+		Short: "Lists email forwarders on an HMailPlus service. Upstream manage action: get_email_forwarders.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hmail/list-hmail-forwarders", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerListHmailServicesCmd returns the cobra command for ListHmailServices
+// POST /hmail/list-hmail-services
+func registerListHmailServicesCmd(client *Client) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "list-hmail-services",
+		Short: "Lists HMailPlus (Open-Xchange) email services for the authenticated client. Filters upstream GET /api/v1/services to product_module=openxchange.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			return client.Do("POST", "/hmail/list-hmail-services", body)
+		},
+	}
+	return cmd
+}
+
+// registerUpdateHmailAccountCmd returns the cobra command for UpdateHmailAccount
+// POST /hmail/update-hmail-account
+func registerUpdateHmailAccountCmd(client *Client) *cobra.Command {
+	var flagdisplay_name string
+	var flagfirst_name string
+	var flaglanguage string
+	var flaglast_name string
+	var flagmail string
+	var flagmailbox_user_id string
+	var flagpassword string
+	var flagservice_id string
+	var flagtimezone string
+	cmd := &cobra.Command{
+		Use:   "update-hmail-account",
+		Short: "Updates a mailbox on an HMailPlus service (name fields, display name, optional password). Upstream manage action: update_email_account.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			if cmd.Flags().Changed("display_name") {
+				body["display_name"] = flagdisplay_name
+			}
+			if cmd.Flags().Changed("first_name") {
+				body["first_name"] = flagfirst_name
+			}
+			if cmd.Flags().Changed("language") {
+				body["language"] = flaglanguage
+			}
+			if cmd.Flags().Changed("last_name") {
+				body["last_name"] = flaglast_name
+			}
+			if cmd.Flags().Changed("mail") {
+				body["mail"] = flagmail
+			}
+			body["mailbox_user_id"] = flagmailbox_user_id
+			if cmd.Flags().Changed("password") {
+				body["password"] = flagpassword
+			}
+			body["service_id"] = flagservice_id
+			if cmd.Flags().Changed("timezone") {
+				body["timezone"] = flagtimezone
+			}
+			return client.Do("POST", "/hmail/update-hmail-account", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagdisplay_name, "display_name", "", "Display name")
+	cmd.Flags().StringVar(&flagfirst_name, "first_name", "", "Given / first name")
+	cmd.Flags().StringVar(&flaglanguage, "language", "", "Mailbox language")
+	cmd.Flags().StringVar(&flaglast_name, "last_name", "", "Surname / last name")
+	cmd.Flags().StringVar(&flagmail, "mail", "", "Primary email address")
+	cmd.Flags().StringVar(&flagmailbox_user_id, "mailbox_user_id", "", "Mailbox login / user id (usually the full email address)")
+	_ = cmd.MarkFlagRequired("mailbox_user_id")
+	cmd.Flags().StringVar(&flagpassword, "password", "", "New password when changing credentials")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	cmd.Flags().StringVar(&flagtimezone, "timezone", "", "Mailbox timezone")
+	return cmd
+}
+
+// registerHostingDatabasesCreateCmd returns the cobra command for HostingDatabasesCreate
+// POST /hosting/create-database
+func registerHostingDatabasesCreateCmd(client *Client) *cobra.Command {
+	var flagcharset string
+	var flagcollation string
+	var flagdatabase string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-databases-create",
+		Short: "Create an empty MySQL database. Args: service_id: Hosting service id to act on. database (string): Database name (without username prefix if DA adds it) charset (string): Optional charset collation (string): Optional collation Returns: dict: API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			if cmd.Flags().Changed("charset") {
+				body["charset"] = flagcharset
+			}
+			if cmd.Flags().Changed("collation") {
+				body["collation"] = flagcollation
+			}
+			body["database"] = flagdatabase
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/create-database", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagcharset, "charset", "", "Charset")
+	cmd.Flags().StringVar(&flagcollation, "collation", "", "Collation")
+	cmd.Flags().StringVar(&flagdatabase, "database", "", "Database")
+	_ = cmd.MarkFlagRequired("database")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingDatabasesCreateWithUserCmd returns the cobra command for HostingDatabasesCreateWithUser
+// POST /hosting/create-database-with-user
+func registerHostingDatabasesCreateWithUserCmd(client *Client) *cobra.Command {
+	var flagcharset string
+	var flagcollation string
+	var flagdatabase string
+	var flagdbuser string
+	var flaghost_patterns string
+	var flagprivileges string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-databases-create-with-user",
+		Short: "Create a MySQL database and user together. Success response omits address/unixSocket (L6). Without a password, the user gets a random one that is not returned and the user sets their own in the HostAfrica panel. Args: service_id: Hosting service id to act on. database (string): Database name dbuser (string): Optional DB username (defaults to database name) charset (string): Optional charset collation (string): Optional collation host_patterns (array): Optional host patterns (e.g. localhost, %) p",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			if cmd.Flags().Changed("charset") {
+				body["charset"] = flagcharset
+			}
+			if cmd.Flags().Changed("collation") {
+				body["collation"] = flagcollation
+			}
+			body["database"] = flagdatabase
+			if cmd.Flags().Changed("dbuser") {
+				body["dbuser"] = flagdbuser
+			}
+			if cmd.Flags().Changed("host_patterns") {
+				var parsedhost_patterns json.RawMessage
+				if err := json.Unmarshal([]byte(flaghost_patterns), &parsedhost_patterns); err != nil {
+					return fmt.Errorf("invalid JSON for --host_patterns: %w", err)
+				}
+				body["host_patterns"] = parsedhost_patterns
+			}
+			if cmd.Flags().Changed("privileges") {
+				var parsedprivileges json.RawMessage
+				if err := json.Unmarshal([]byte(flagprivileges), &parsedprivileges); err != nil {
+					return fmt.Errorf("invalid JSON for --privileges: %w", err)
+				}
+				body["privileges"] = parsedprivileges
+			}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/create-database-with-user", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagcharset, "charset", "", "Charset")
+	cmd.Flags().StringVar(&flagcollation, "collation", "", "Collation")
+	cmd.Flags().StringVar(&flagdatabase, "database", "", "Database")
+	_ = cmd.MarkFlagRequired("database")
+	cmd.Flags().StringVar(&flagdbuser, "dbuser", "", "Dbuser")
+	cmd.Flags().StringVar(&flaghost_patterns, "host_patterns", "", "Host Patterns")
+	cmd.Flags().StringVar(&flagprivileges, "privileges", "", "MySQL privilege flags for create-database-with-user.\nKeys are privilege names; values enable or disable them.")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingDbUserCreateCmd returns the cobra command for HostingDbUserCreate
+// POST /hosting/create-db-user
+func registerHostingDbUserCreateCmd(client *Client) *cobra.Command {
+	var flagdbuser string
+	var flaghost_patterns string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-db-user-create",
+		Short: "Create a MySQL database user. Without a password, the user gets a random one that is not returned and the user sets their own in the HostAfrica panel. Args: service_id: Hosting service id to act on. dbuser (string): Database username host_patterns (array): Optional host patterns (localhost, %, IPs) Returns: dict: API response from DirectAdmin, plus a ``note`` when the password was generated.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["dbuser"] = flagdbuser
+			if cmd.Flags().Changed("host_patterns") {
+				var parsedhost_patterns json.RawMessage
+				if err := json.Unmarshal([]byte(flaghost_patterns), &parsedhost_patterns); err != nil {
+					return fmt.Errorf("invalid JSON for --host_patterns: %w", err)
+				}
+				body["host_patterns"] = parsedhost_patterns
+			}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/create-db-user", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagdbuser, "dbuser", "", "Dbuser")
+	_ = cmd.MarkFlagRequired("dbuser")
+	cmd.Flags().StringVar(&flaghost_patterns, "host_patterns", "", "Host Patterns")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingFilemanagerMkdirCmd returns the cobra command for HostingFilemanagerMkdir
+// POST /hosting/create-directory
+func registerHostingFilemanagerMkdirCmd(client *Client) *cobra.Command {
+	var flagpath string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-filemanager-mkdir",
+		Short: "Create a directory (including missing parents) inside public_html or private_html (including domains/<domain>/public_html). Args: service_id: Hosting service id to act on. path (string): Directory path relative to home Returns: dict: API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["path"] = flagpath
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/create-directory", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagpath, "path", "", "Path")
+	_ = cmd.MarkFlagRequired("path")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingPopCreateCmd returns the cobra command for HostingPopCreate
+// POST /hosting/create-email
+func registerHostingPopCreateCmd(client *Client) *cobra.Command {
+	var flagdomain string
+	var flaglimit int
+	var flagquota int
+	var flagservice_id string
+	var flaguser string
+	cmd := &cobra.Command{
+		Use:   "hosting-pop-create",
+		Short: "Create an email (POP) account. Without a password, the account gets a random one that is not returned and the user sets their own in the HostAfrica panel. Reserved addresses (admin, administrator, webmaster, hostmaster, postmaster, abuse, root, security) can only be created in the HostAfrica panel. Args: service_id: Hosting service id to act on. domain (string): Domain name user (string): Local part of the email address quota (integer): Quota in megabytes; 0 for unlimited limit (integer): Option",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["domain"] = flagdomain
+			if cmd.Flags().Changed("limit") {
+				body["limit"] = flaglimit
+			}
+			if cmd.Flags().Changed("quota") {
+				body["quota"] = flagquota
+			}
+			body["service_id"] = flagservice_id
+			body["user"] = flaguser
+			return client.Do("POST", "/hosting/create-email", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagdomain, "domain", "", "Domain")
+	_ = cmd.MarkFlagRequired("domain")
+	cmd.Flags().IntVar(&flaglimit, "limit", 0, "Limit")
+	cmd.Flags().IntVar(&flagquota, "quota", 0, "Quota")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	cmd.Flags().StringVar(&flaguser, "user", "", "User")
+	_ = cmd.MarkFlagRequired("user")
+	return cmd
+}
+
+// registerHostingSiteBackupCreateCmd returns the cobra command for HostingSiteBackupCreate
+// POST /hosting/create-site-backup
+func registerHostingSiteBackupCreateCmd(client *Client) *cobra.Command {
+	var flagdomain string
+	var flagitems string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-site-backup-create",
+		Short: "Create a site backup (at most once per 15 minutes per service). Args: service_id: Hosting service id to act on. domain (string): Domain (required by DA) items (array): Backup components to include (domain, subdomain, email, forwarder, autoresponder, vacation, list, emailsettings, ftp, ftpsettings, database). Defaults to all. Returns: dict: API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["domain"] = flagdomain
+			if cmd.Flags().Changed("items") {
+				var parseditems json.RawMessage
+				if err := json.Unmarshal([]byte(flagitems), &parseditems); err != nil {
+					return fmt.Errorf("invalid JSON for --items: %w", err)
+				}
+				body["items"] = parseditems
+			}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/create-site-backup", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagdomain, "domain", "", "Domain")
+	_ = cmd.MarkFlagRequired("domain")
+	cmd.Flags().StringVar(&flagitems, "items", "", "Items")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingSubdomainCreateCmd returns the cobra command for HostingSubdomainCreate
+// POST /hosting/create-subdomain
+func registerHostingSubdomainCreateCmd(client *Client) *cobra.Command {
+	var flagdomain string
+	var flagservice_id string
+	var flagsubdomain string
+	cmd := &cobra.Command{
+		Use:   "hosting-subdomain-create",
+		Short: "Create a subdomain. Args: service_id: Hosting service id to act on. domain (string): Parent domain (e.g. example.com) subdomain (string): Subdomain label only (e.g. www, blog) Returns: dict: API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["domain"] = flagdomain
+			body["service_id"] = flagservice_id
+			body["subdomain"] = flagsubdomain
+			return client.Do("POST", "/hosting/create-subdomain", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagdomain, "domain", "", "Domain")
+	_ = cmd.MarkFlagRequired("domain")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	cmd.Flags().StringVar(&flagsubdomain, "subdomain", "", "Subdomain")
+	_ = cmd.MarkFlagRequired("subdomain")
+	return cmd
+}
+
+// registerHostingFilemanagerDownloadCmd returns the cobra command for HostingFilemanagerDownload
+// POST /hosting/download-file
+func registerHostingFilemanagerDownloadCmd(client *Client) *cobra.Command {
+	var flagpath string
+	var flagservice_id string
+	var flagtail_lines int
+	cmd := &cobra.Command{
+		Use:   "hosting-filemanager-download",
+		Short: "Read a site file inside public_html or private_html (including domains/<domain>/public_html), size-capped for MCP. Only HTML, CSS, JS, JSON, XML, SVG, text and Markdown files, PHP under wp-content/themes or wp-content/plugins, .htaccess, .user.ini, php.ini, error_log and debug.log can be read. Other PHP (web-root configs, includes, connection files) is panel only. Files elsewhere in the home directory, binary files, private keys, credential/config files and any text containing passwords, keys or",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["path"] = flagpath
+			body["service_id"] = flagservice_id
+			if cmd.Flags().Changed("tail_lines") {
+				body["tail_lines"] = flagtail_lines
+			}
+			return client.Do("POST", "/hosting/download-file", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagpath, "path", "", "Path")
+	_ = cmd.MarkFlagRequired("path")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	cmd.Flags().IntVar(&flagtail_lines, "tail_lines", 0, "Tail Lines")
+	return cmd
+}
+
+// registerHostingDatabasesGetCmd returns the cobra command for HostingDatabasesGet
+// POST /hosting/get-database
+func registerHostingDatabasesGetCmd(client *Client) *cobra.Command {
+	var flagdatabase string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-databases-get",
+		Short: "Get metadata for a single MySQL database. Args: service_id: Hosting service id to act on. database (string): Database name Returns: dict: API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["database"] = flagdatabase
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/get-database", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagdatabase, "database", "", "Database")
+	_ = cmd.MarkFlagRequired("database")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingDbUserGetCmd returns the cobra command for HostingDbUserGet
+// POST /hosting/get-db-user
+func registerHostingDbUserGetCmd(client *Client) *cobra.Command {
+	var flagdbuser string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-db-user-get",
+		Short: "Get a single MySQL database user. Args: service_id: Hosting service id to act on. dbuser (string): Database username Returns: dict: API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["dbuser"] = flagdbuser
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/get-db-user", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagdbuser, "dbuser", "", "Dbuser")
+	_ = cmd.MarkFlagRequired("dbuser")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingPopQuotaCmd returns the cobra command for HostingPopQuota
+// POST /hosting/get-email-quota
+func registerHostingPopQuotaCmd(client *Client) *cobra.Command {
+	var flagdomain string
+	var flagservice_id string
+	var flaguser string
+	cmd := &cobra.Command{
+		Use:   "hosting-pop-quota",
+		Short: "Get detailed quota usage for a single email account. Args: service_id: Hosting service id to act on. domain (string): Domain name user (string): Local part of the email address (e.g. bob for bob@domain) Returns: dict: API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["domain"] = flagdomain
+			body["service_id"] = flagservice_id
+			body["user"] = flaguser
+			return client.Do("POST", "/hosting/get-email-quota", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagdomain, "domain", "", "Domain")
+	_ = cmd.MarkFlagRequired("domain")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	cmd.Flags().StringVar(&flaguser, "user", "", "User")
+	_ = cmd.MarkFlagRequired("user")
+	return cmd
+}
+
+// registerHostingFilemanagerStatCmd returns the cobra command for HostingFilemanagerStat
+// POST /hosting/get-file-stat
+func registerHostingFilemanagerStatCmd(client *Client) *cobra.Command {
+	var flagpath string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-filemanager-stat",
+		Short: "Get info about a file or directory inside public_html or private_html (including domains/<domain>/public_html). Args: service_id: Hosting service id to act on. path (string): Path relative to home Returns: dict: API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["path"] = flagpath
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/get-file-stat", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagpath, "path", "", "Path")
+	_ = cmd.MarkFlagRequired("path")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingSessionCmd returns the cobra command for HostingSession
+// POST /hosting/get-session
+func registerHostingSessionCmd(client *Client) *cobra.Command {
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-session",
+		Short: "Get current session info (username, role, and selected domain only). Returns: dict: Sanitised API response from DirectAdmin. Args: service_id: Hosting service id to act on.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/get-session", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingSessionStateCmd returns the cobra command for HostingSessionState
+// POST /hosting/get-session-state
+func registerHostingSessionStateCmd(client *Client) *cobra.Command {
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-session-state",
+		Short: "Get server state (username, domain, and message/ticket counts only). Returns: dict: Sanitised API response from DirectAdmin. Args: service_id: Hosting service id to act on.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/get-session-state", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingSessionUserConfigCmd returns the cobra command for HostingSessionUserConfig
+// POST /hosting/get-session-user-config
+func registerHostingSessionUserConfigCmd(client *Client) *cobra.Command {
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-session-user-config",
+		Short: "Current user config (identity, feature flags, and resource limits only). Returns: dict: Sanitised API response from DirectAdmin. Args: service_id: Hosting service id to act on.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/get-session-user-config", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingSessionUserUsageCmd returns the cobra command for HostingSessionUserUsage
+// POST /hosting/get-session-user-usage
+func registerHostingSessionUserUsageCmd(client *Client) *cobra.Command {
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-session-user-usage",
+		Short: "Get user's usage (quota and limit counters only). Returns: dict: Sanitised API response from DirectAdmin. Args: service_id: Hosting service id to act on.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/get-session-user-usage", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingWordpressLocationsLocationIdWordpressCmd returns the cobra command for HostingWordpressLocationsLocationIdWordpress
+// POST /hosting/get-wordpress
+func registerHostingWordpressLocationsLocationIdWordpressCmd(client *Client) *cobra.Command {
+	var flaglocation_id string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-wordpress-locations-location-id-wordpress",
+		Short: "Retrieve information about a single WordPress installation (public metadata only). Args: service_id: Hosting service id to act on. location_id (string): WordPress location ID Returns: dict: Sanitised API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["location_id"] = flaglocation_id
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/get-wordpress", body)
+		},
+	}
+	cmd.Flags().StringVar(&flaglocation_id, "location_id", "", "location_id")
+	_ = cmd.MarkFlagRequired("location_id")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingWordpressLocationsLocationIdConfigCmd returns the cobra command for HostingWordpressLocationsLocationIdConfig
+// POST /hosting/get-wordpress-config
+func registerHostingWordpressLocationsLocationIdConfigCmd(client *Client) *cobra.Command {
+	var flaglocation_id string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-wordpress-locations-location-id-config",
+		Short: "Retrieve wordpress database configuration for a single installation. Returns database name and table prefix only — never passwords or host/user (L9/S7). Args: service_id: Hosting service id to act on. location_id (string): WordPress location ID Returns: dict: Sanitised API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["location_id"] = flaglocation_id
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/get-wordpress-config", body)
+		},
+	}
+	cmd.Flags().StringVar(&flaglocation_id, "location_id", "", "location_id")
+	_ = cmd.MarkFlagRequired("location_id")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingWordpressLocationsLocationIdOptionsCmd returns the cobra command for HostingWordpressLocationsLocationIdOptions
+// POST /hosting/get-wordpress-options
+func registerHostingWordpressLocationsLocationIdOptionsCmd(client *Client) *cobra.Command {
+	var flaglocation_id string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-wordpress-locations-location-id-options",
+		Short: "Retrieve selected wordpress options for a single installation. Returns a small allowlist (blogname, siteurl, home, template, stylesheet) — not the full wp_options dump (L9). Args: service_id: Hosting service id to act on. location_id (string): WordPress location ID Returns: dict: Sanitised API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["location_id"] = flaglocation_id
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/get-wordpress-options", body)
+		},
+	}
+	cmd.Flags().StringVar(&flaglocation_id, "location_id", "", "location_id")
+	_ = cmd.MarkFlagRequired("location_id")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingCronListCmd returns the cobra command for HostingCronList
+// POST /hosting/list-crons
+func registerHostingCronListCmd(client *Client) *cobra.Command {
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-cron-list",
+		Short: "List cron jobs for the current user. Returns schedule fields and job ids only — command text is omitted (L5). ``PATH`` is stripped. Returns: dict: Sanitised API response (``jobs[]`` + ``MAILTO``). Args: service_id: Hosting service id to act on.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/list-crons", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingDatabasesListCmd returns the cobra command for HostingDatabasesList
+// POST /hosting/list-databases
+func registerHostingDatabasesListCmd(client *Client) *cobra.Command {
+	var flagno_size bool
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-databases-list",
+		Short: "List MySQL databases for the current user. Args: service_id: Hosting service id to act on. no_size (boolean): If true, skip computing database sizes Returns: dict: API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			if cmd.Flags().Changed("no_size") {
+				body["no_size"] = flagno_size
+			}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/list-databases", body)
+		},
+	}
+	cmd.Flags().BoolVar(&flagno_size, "no_size", false, "No Size")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingDbUserListDatabasesCmd returns the cobra command for HostingDbUserListDatabases
+// POST /hosting/list-db-user-databases
+func registerHostingDbUserListDatabasesCmd(client *Client) *cobra.Command {
+	var flagdbuser string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-db-user-list-databases",
+		Short: "List databases a user can access. Args: service_id: Hosting service id to act on. dbuser (string): Database username Returns: dict: API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["dbuser"] = flagdbuser
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/list-db-user-databases", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagdbuser, "dbuser", "", "Dbuser")
+	_ = cmd.MarkFlagRequired("dbuser")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingDbUserListCmd returns the cobra command for HostingDbUserList
+// POST /hosting/list-db-users
+func registerHostingDbUserListCmd(client *Client) *cobra.Command {
+	var flaginclude_temporary bool
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-db-user-list",
+		Short: "List MySQL database users for the current account. Args: service_id: Hosting service id to act on. include_temporary (boolean): Include temporary users Returns: dict: API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			if cmd.Flags().Changed("include_temporary") {
+				body["include_temporary"] = flaginclude_temporary
+			}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/list-db-users", body)
+		},
+	}
+	cmd.Flags().BoolVar(&flaginclude_temporary, "include_temporary", false, "Include Temporary")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingDbUserListForDatabaseCmd returns the cobra command for HostingDbUserListForDatabase
+// POST /hosting/list-db-users-for-database
+func registerHostingDbUserListForDatabaseCmd(client *Client) *cobra.Command {
+	var flagdatabase string
+	var flaginclude_temporary bool
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-db-user-list-for-database",
+		Short: "List users attached to a database. Args: service_id: Hosting service id to act on. database (string): Database name include_temporary (boolean): Include temporary users Returns: dict: API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["database"] = flagdatabase
+			if cmd.Flags().Changed("include_temporary") {
+				body["include_temporary"] = flaginclude_temporary
+			}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/list-db-users-for-database", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagdatabase, "database", "", "Database")
+	_ = cmd.MarkFlagRequired("database")
+	cmd.Flags().BoolVar(&flaginclude_temporary, "include_temporary", false, "Include Temporary")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingPopListCmd returns the cobra command for HostingPopList
+// POST /hosting/list-emails
+func registerHostingPopListCmd(client *Client) *cobra.Command {
+	var flagdomain string
+	var flagfull bool
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-pop-list",
+		Short: "List email (POP) accounts for a domain. Args: service_id: Hosting service id to act on. domain (string): Domain name (e.g. example.com) full (boolean): If true, return full_list with quota/usage; otherwise names only Returns: dict: Structured account list (full_list) or API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["domain"] = flagdomain
+			if cmd.Flags().Changed("full") {
+				body["full"] = flagfull
+			}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/list-emails", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagdomain, "domain", "", "Domain")
+	_ = cmd.MarkFlagRequired("domain")
+	cmd.Flags().BoolVar(&flagfull, "full", false, "Full")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingFilemanagerListCmd returns the cobra command for HostingFilemanagerList
+// POST /hosting/list-files
+func registerHostingFilemanagerListCmd(client *Client) *cobra.Command {
+	var flaglimit int
+	var flagoffset int
+	var flagpath string
+	var flagquery string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-filemanager-list",
+		Short: "List directory contents in the user's home-chrooted file manager. Args: service_id: Hosting service id to act on. path (string): Directory path relative to home (default '.') query (string): Optional name filter limit (integer): Optional max entries offset (integer): Optional offset for pagination Returns: dict: API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			if cmd.Flags().Changed("limit") {
+				body["limit"] = flaglimit
+			}
+			if cmd.Flags().Changed("offset") {
+				body["offset"] = flagoffset
+			}
+			if cmd.Flags().Changed("path") {
+				body["path"] = flagpath
+			}
+			if cmd.Flags().Changed("query") {
+				body["query"] = flagquery
+			}
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/list-files", body)
+		},
+	}
+	cmd.Flags().IntVar(&flaglimit, "limit", 0, "Limit")
+	cmd.Flags().IntVar(&flagoffset, "offset", 0, "Offset")
+	cmd.Flags().StringVar(&flagpath, "path", "", "Path")
+	cmd.Flags().StringVar(&flagquery, "query", "", "Query")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingSiteBackupListCmd returns the cobra command for HostingSiteBackupList
+// POST /hosting/list-site-backups
+func registerHostingSiteBackupListCmd(client *Client) *cobra.Command {
+	var flagdomain string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-site-backup-list",
+		Short: "List available site backup files for the user. Args: service_id: Hosting service id to act on. domain (string): Domain (required by DA; does not filter the file list) Returns: dict: API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["domain"] = flagdomain
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/list-site-backups", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagdomain, "domain", "", "Domain")
+	_ = cmd.MarkFlagRequired("domain")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingSubdomainListCmd returns the cobra command for HostingSubdomainList
+// POST /hosting/list-subdomains
+func registerHostingSubdomainListCmd(client *Client) *cobra.Command {
+	var flagdomain string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-subdomain-list",
+		Short: "List subdomains of one domain on this service. There is no 'all domains' listing; call once per domain (domains come from api_session / api_session_state ``selectedDomain``). Args: service_id: Hosting service id to act on. domain (string): Parent domain on this service (e.g. example.com) Returns: dict: API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["domain"] = flagdomain
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/list-subdomains", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagdomain, "domain", "", "Domain")
+	_ = cmd.MarkFlagRequired("domain")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingWordpressLocationsCmd returns the cobra command for HostingWordpressLocations
+// POST /hosting/list-wordpress-locations
+func registerHostingWordpressLocationsCmd(client *Client) *cobra.Command {
+	var flagdomain string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-wordpress-locations",
+		Short: "Returns list of known wordpress installations and potential installation locations. Args: service_id: Hosting service id to act on. domain (string): Filter locations by domain name, sub-domains are not accepted Returns: dict: Sanitised API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["domain"] = flagdomain
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/list-wordpress-locations", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagdomain, "domain", "", "domain")
+	_ = cmd.MarkFlagRequired("domain")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingWordpressLocationsLocationIdUsersCmd returns the cobra command for HostingWordpressLocationsLocationIdUsers
+// POST /hosting/list-wordpress-users
+func registerHostingWordpressLocationsLocationIdUsersCmd(client *Client) *cobra.Command {
+	var flaglocation_id string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-wordpress-locations-location-id-users",
+		Short: "Retrieve wordpress user accounts (id, login, roles only — no email/PII). Args: service_id: Hosting service id to act on. location_id (string): WordPress location ID Returns: dict: Sanitised API response from DirectAdmin.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["location_id"] = flaglocation_id
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/list-wordpress-users", body)
+		},
+	}
+	cmd.Flags().StringVar(&flaglocation_id, "location_id", "", "location_id")
+	_ = cmd.MarkFlagRequired("location_id")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	return cmd
+}
+
+// registerHostingPopModifyCmd returns the cobra command for HostingPopModify
+// POST /hosting/update-email
+func registerHostingPopModifyCmd(client *Client) *cobra.Command {
+	var flagdomain string
+	var flaglimit int
+	var flagquota string
+	var flagservice_id string
+	var flaguser string
+	cmd := &cobra.Command{
+		Use:   "hosting-pop-modify",
+		Short: "Modify an email account quota or send limit. DirectAdmin requires the quota on every change. To change only the send limit, pass the account's current quota from api_pop_list ('unlimited' there means 0). Password changes and renames are not available here; the user does both in the HostAfrica panel (S36). Args: service_id: Hosting service id to act on. domain (string): Domain name user (string): Local part quota (string): Quota in megabytes; 0 for unlimited limit (integer): Optional daily send l",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			body["domain"] = flagdomain
+			if cmd.Flags().Changed("limit") {
+				body["limit"] = flaglimit
+			}
+			body["quota"] = flagquota
+			body["service_id"] = flagservice_id
+			body["user"] = flaguser
+			return client.Do("POST", "/hosting/update-email", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagdomain, "domain", "", "Domain")
+	_ = cmd.MarkFlagRequired("domain")
+	cmd.Flags().IntVar(&flaglimit, "limit", 0, "Limit")
+	cmd.Flags().StringVar(&flagquota, "quota", "", "Quota")
+	_ = cmd.MarkFlagRequired("quota")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
+	cmd.Flags().StringVar(&flaguser, "user", "", "User")
+	_ = cmd.MarkFlagRequired("user")
+	return cmd
+}
+
+// registerHostingFilemanagerUploadCmd returns the cobra command for HostingFilemanagerUpload
+// POST /hosting/upload-file
+func registerHostingFilemanagerUploadCmd(client *Client) *cobra.Command {
+	var flagcontent string
+	var flagcontent_base64 string
+	var flagdir string
+	var flagname string
+	var flagservice_id string
+	cmd := &cobra.Command{
+		Use:   "hosting-filemanager-upload",
+		Short: "Upload a new static site file (size-capped). Provide text content or base64. Only static files (HTML, CSS, JS, images, fonts, text, JSON, XML, PDF, audio/video) can be uploaded, and only into public_html or private_html (including domains/<domain>/public_html). Hidden files, scripts the server could run, PHP code, server-side includes, and directory-index names (index.*, default.*) are refused; the user uploads those in the HostAfrica panel. Existing files are never overwritten. Args: service_id",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body := map[string]interface{}{}
+			if cmd.Flags().Changed("content") {
+				body["content"] = flagcontent
+			}
+			if cmd.Flags().Changed("content_base64") {
+				body["content_base64"] = flagcontent_base64
+			}
+			body["dir"] = flagdir
+			body["name"] = flagname
+			body["service_id"] = flagservice_id
+			return client.Do("POST", "/hosting/upload-file", body)
+		},
+	}
+	cmd.Flags().StringVar(&flagcontent, "content", "", "Content")
+	cmd.Flags().StringVar(&flagcontent_base64, "content_base64", "", "Content Base64")
+	cmd.Flags().StringVar(&flagdir, "dir", "", "Dir")
+	_ = cmd.MarkFlagRequired("dir")
+	cmd.Flags().StringVar(&flagname, "name", "", "Name")
+	_ = cmd.MarkFlagRequired("name")
+	cmd.Flags().StringVar(&flagservice_id, "service_id", "", "Service ID - must be sent as a string")
+	_ = cmd.MarkFlagRequired("service_id")
 	return cmd
 }
 
